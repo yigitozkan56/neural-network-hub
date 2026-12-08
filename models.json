@@ -1,0 +1,236 @@
+{
+  "version": "1.0",
+  "repository": "https://github.com/yigitozkan56/neural-network-hub",
+  "models": [
+    {
+      "id": "01",
+      "name": "INVERTED_PENDULUM_RL",
+      "category": "CONTROL & PHYSICS",
+      "summary": "Multi-tier balance control via lateral wheel acceleration. Stabilizes an inverted cart-pole system against continuous impulse disturbances.",
+      "inputSpec": "4x Cart/Pole Kinematics (x, ẋ, θ, θ̇)",
+      "outputSpec": "1x Lateral Wheel Torque / Accel",
+      "architecture": "PPO Actor-Critic MLP",
+      "params": "14.2K",
+      "format": ".ONNX / .PTH",
+      "size": "68 KB",
+      "filename": "inverted_pendulum_rl.onnx",
+      "downloadUrl": "./models/inverted_pendulum_rl.onnx",
+      "networkGraph": {
+        "type": "rl",
+        "layers": [
+          { "label": "STATE", "nodes": 4, "shape": "circle" },
+          { "label": "H1", "nodes": 6, "shape": "circle" },
+          { "label": "H2", "nodes": 6, "shape": "circle" },
+          { "label": "ACT", "nodes": 2, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "02",
+      "name": "BIPEDAL_WALKER_3D",
+      "category": "CONTROL & PHYSICS",
+      "summary": "Joint-angle & gravity-sensor locomotion agent. Synthesizes coordinated bipedal gait cycles across uneven dynamic terrain.",
+      "inputSpec": "14x Joint IMU + Gravity Vector",
+      "outputSpec": "6x Hip / Knee / Ankle Torques",
+      "architecture": "SAC Continuous Policy",
+      "params": "64.8K",
+      "format": ".ONNX / .PTH",
+      "size": "256 KB",
+      "filename": "bipedal_walker_3d.onnx",
+      "downloadUrl": "./models/bipedal_walker_3d.onnx",
+      "networkGraph": {
+        "type": "rl",
+        "layers": [
+          { "label": "IMU", "nodes": 6, "shape": "circle" },
+          { "label": "ENC", "nodes": 7, "shape": "circle" },
+          { "label": "POL", "nodes": 7, "shape": "circle" },
+          { "label": "SERVO", "nodes": 4, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "03",
+      "name": "FOV_MAZE_EXPLORER",
+      "category": "CONTROL & PHYSICS",
+      "summary": "Partial-observability cone-vision navigation bot. Maps occluded corridors using recurrent short-term spatial memory.",
+      "inputSpec": "7x Cone-FOV Depth + Heading",
+      "outputSpec": "3x Discrete Turn / Forward",
+      "architecture": "GRU-DQN Navigator",
+      "params": "31.5K",
+      "format": ".ONNX / .JSON",
+      "size": "128 KB",
+      "filename": "fov_maze_explorer.onnx",
+      "downloadUrl": "./models/fov_maze_explorer.onnx",
+      "networkGraph": {
+        "type": "rl",
+        "layers": [
+          { "label": "FOV", "nodes": 5, "shape": "circle" },
+          { "label": "MEM", "nodes": 6, "shape": "circle" },
+          { "label": "VAL", "nodes": 5, "shape": "circle" },
+          { "label": "MOVE", "nodes": 3, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "04",
+      "name": "RAYCAST_DRIVER_NET",
+      "category": "CONTROL & PHYSICS",
+      "summary": "5-beam distance sensor obstacle avoidance controller. Executes high-frequency steering and throttle modulation on tight circuits.",
+      "inputSpec": "5x Raycast Distance + Speed",
+      "outputSpec": "2x Steering / Throttle",
+      "architecture": "DDPG Control Net",
+      "params": "9.6K",
+      "format": ".ONNX / .PTH",
+      "size": "42 KB",
+      "filename": "raycast_driver_net.onnx",
+      "downloadUrl": "./models/raycast_driver_net.onnx",
+      "networkGraph": {
+        "type": "rl",
+        "layers": [
+          { "label": "RAYS", "nodes": 5, "shape": "circle" },
+          { "label": "H1", "nodes": 6, "shape": "circle" },
+          { "label": "H2", "nodes": 4, "shape": "circle" },
+          { "label": "CTRL", "nodes": 2, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "05",
+      "name": "LANDER_THRUSTER_AI",
+      "category": "CONTROL & PHYSICS",
+      "summary": "2D/3D velocity & tilt rocket landing controller. Optimizes fuel expenditure for zero-bounce vertical touchdown inside target pads.",
+      "inputSpec": "6x Pos / Vel / Tilt Telemetry",
+      "outputSpec": "3x Main + Gimbal Thrusters",
+      "architecture": "TD3 Guidance Net",
+      "params": "28.4K",
+      "format": ".ONNX / .PTH",
+      "size": "114 KB",
+      "filename": "lander_thruster_ai.onnx",
+      "downloadUrl": "./models/lander_thruster_ai.onnx",
+      "networkGraph": {
+        "type": "rl",
+        "layers": [
+          { "label": "TELEM", "nodes": 6, "shape": "circle" },
+          { "label": "H1", "nodes": 6, "shape": "circle" },
+          { "label": "H2", "nodes": 5, "shape": "circle" },
+          { "label": "BURN", "nodes": 3, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "06",
+      "name": "CHESS_EVAL_MATRIX",
+      "category": "NLP & STRATEGY",
+      "summary": "Board-state probability & move-scoring engine. Evaluates positional advantage and candidate move priors without deep brute-force trees.",
+      "inputSpec": "64x Piece-Square Tensor",
+      "outputSpec": "2x Win Prob + Policy Score",
+      "architecture": "Residual Policy-Value Net",
+      "params": "118K",
+      "format": ".ONNX / .PTH",
+      "size": "460 KB",
+      "filename": "chess_eval_matrix.onnx",
+      "downloadUrl": "./models/chess_eval_matrix.onnx",
+      "networkGraph": {
+        "type": "strategy",
+        "layers": [
+          { "label": "BOARD", "nodes": 6, "shape": "square" },
+          { "label": "RES1", "nodes": 7, "shape": "square" },
+          { "label": "EVAL", "nodes": 5, "shape": "circle" },
+          { "label": "HEAD", "nodes": 2, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "07",
+      "name": "SYMBOL_VISION_CNN",
+      "category": "VISION & AUDIO",
+      "summary": "Pixel-matrix handwriting & gesture classifier. Extracts spatial edges and stroke curvature across normalized monochrome patches.",
+      "inputSpec": "28x28 Grayscale Matrix",
+      "outputSpec": "36x Symbol Class Logits",
+      "architecture": "Depthwise 2D-CNN",
+      "params": "42.1K",
+      "format": ".ONNX / .PTH",
+      "size": "172 KB",
+      "filename": "symbol_vision_cnn.onnx",
+      "downloadUrl": "./models/symbol_vision_cnn.onnx",
+      "networkGraph": {
+        "type": "cnn",
+        "layers": [
+          { "label": "PIX", "nodes": 5, "shape": "square" },
+          { "label": "CONV", "nodes": 6, "shape": "square" },
+          { "label": "DENSE", "nodes": 5, "shape": "circle" },
+          { "label": "CLASS", "nodes": 4, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "08",
+      "name": "VOICE_CMD_SPECTRO",
+      "category": "VISION & AUDIO",
+      "summary": "Local spectrogram wake-word & command recognizer. Performs ultra-low-latency keyword spotting on quantized frequency frames.",
+      "inputSpec": "40x32 Mel-Spectrogram",
+      "outputSpec": "12x Command Probabilities",
+      "architecture": "DS-CNN Audio Classifier",
+      "params": "36.7K",
+      "format": ".ONNX / .PTH",
+      "size": "148 KB",
+      "filename": "voice_cmd_spectro.onnx",
+      "downloadUrl": "./models/voice_cmd_spectro.onnx",
+      "networkGraph": {
+        "type": "cnn",
+        "layers": [
+          { "label": "MEL", "nodes": 5, "shape": "square" },
+          { "label": "SPEC", "nodes": 6, "shape": "square" },
+          { "label": "POOL", "nodes": 4, "shape": "circle" },
+          { "label": "CMD", "nodes": 3, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "09",
+      "name": "INTENT_SENTIMENT_NLP",
+      "category": "NLP & STRATEGY",
+      "summary": "Lightweight text classification & toxicity filter. Scores semantic intent, polarity, and safety flags in edge-deployable sub-millisecond passes.",
+      "inputSpec": "64x Token Embeddings",
+      "outputSpec": "3x Intent / Sentiment / Safety",
+      "architecture": "Tiny-Transformer Encoder",
+      "params": "92.0K",
+      "format": ".ONNX / .JSON",
+      "size": "364 KB",
+      "filename": "intent_sentiment_nlp.onnx",
+      "downloadUrl": "./models/intent_sentiment_nlp.onnx",
+      "networkGraph": {
+        "type": "nlp",
+        "layers": [
+          { "label": "TOK", "nodes": 5, "shape": "circle" },
+          { "label": "ATTN", "nodes": 6, "shape": "circle" },
+          { "label": "FFN", "nodes": 6, "shape": "circle" },
+          { "label": "LOGIT", "nodes": 3, "shape": "circle" }
+        ]
+      }
+    },
+    {
+      "id": "10",
+      "name": "SEQUENCE_TREND_MLP",
+      "category": "NLP & STRATEGY",
+      "summary": "Time-series numerical forecasting network. Captures non-linear temporal momentum and cyclic regime shifts across sliding windows.",
+      "inputSpec": "16x Sliding Window Values",
+      "outputSpec": "4-Step Forecast Vector",
+      "architecture": "Residual N-BEATS MLP",
+      "params": "22.9K",
+      "format": ".ONNX / .JSON",
+      "size": "92 KB",
+      "filename": "sequence_trend_mlp.onnx",
+      "downloadUrl": "./models/sequence_trend_mlp.onnx",
+      "networkGraph": {
+        "type": "mlp",
+        "layers": [
+          { "label": "WIN", "nodes": 6, "shape": "circle" },
+          { "label": "BLK1", "nodes": 7, "shape": "circle" },
+          { "label": "BLK2", "nodes": 5, "shape": "circle" },
+          { "label": "PRED", "nodes": 4, "shape": "circle" }
+        ]
+      }
+    }
+  ]
+}

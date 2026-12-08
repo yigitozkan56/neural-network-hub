@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEURAL NETWORK // ARCHIVE &amp; MODEL HUB</title>
+  <meta name="description" content="Interactive brutalist Neural Network Showcase, AI Fundamentals Mini Wiki, and static pre-trained model weights hub for GitHub Pages.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <!-- Top Brutalist Telemetry Header -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#hero" class="topbar-brand" data-scroll-target="#hero">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>NN.ARCHIVE // SYS.VER.1.0</span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Primary Navigation">
+        <a href="#hero" class="nav-link" data-scroll-target="#hero">[01] TUNNEL</a>
+        <a href="#wiki" class="nav-link" data-scroll-target="#wiki">[02] MINI WIKI</a>
+        <a href="#models" class="nav-link" data-scroll-target="#models">[03] MODEL DECK</a>
+      </nav>
+
+      <div class="topbar-meta">
+        <span id="scroll-coords" class="scroll-coords" aria-live="off">Y: 0000PX // 00%</span>
+        <a id="topbar-repo-link" href="https://github.com/yigitozkan56/neural-network-hub" target="_blank" rel="noopener noreferrer" class="topbar-cta">[ GITHUB &#8599; ]</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Section 1: 3D Parameter Cube Tunnel & Mist Wave Hero -->
+    <section id="hero" class="hero" aria-label="3D Parameter Cube Tunnel">
+      <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+
+      <!-- Brutalist HUD Corner Coordinates -->
+      <div class="hero-hud" aria-hidden="true">
+        <div class="hud-corner hud-tl">
+          <span class="hud-index">[01]</span>
+          <span id="hud-phase">PHASE: WAVE_01 // Z-PROJECTION</span>
+        </div>
+        <div class="hud-corner hud-tr">
+          <span id="hud-cam">CAM: [+0.00, +0.00]</span>
+        </div>
+        <div class="hud-corner hud-bl">
+          <span id="hud-status">STATUS: ACTIVE_LOOP</span>
+        </div>
+        <div class="hud-corner hud-br">
+          <span id="hud-fps">RES: 60FPS_TARGET</span>
+        </div>
+      </div>
+
+      <!-- Centerpiece Typography (mix-blend-mode: difference) -->
+      <div class="hero-centerpiece">
+        <p class="hero-eyebrow">[00] // COMPUTATIONAL INTELLIGENCE ARCHIVE</p>
+        <h1 class="hero-title">NEURAL<br>NETWORK</h1>
+        <p class="hero-subtitle">ARCHITECTURE EXPLORER &bull; FOUNDATIONAL WIKI &bull; STATIC WEIGHTS HUB</p>
+      </div>
+
+      <!-- Bottom Scroll Trigger (separate layer so clicks are never swallowed) -->
+      <div class="hero-scroll-wrap">
+        <a href="#wiki" id="scroll-explore" class="hero-scroll-indicator" data-scroll-target="#wiki">
+          [ SCROLL TO EXPLORE &darr; ]
+        </a>
+      </div>
+    </section>
+
+    <!-- Section 2: Mini Wiki (AI & Neural Network Fundamentals) -->
+    <section id="wiki" class="section wiki-section" aria-labelledby="wiki-heading">
+      <div class="section-bar reveal">
+        <div class="section-bar-left">
+          <span class="coord-tag">[02]</span>
+          <h2 id="wiki-heading" class="section-title">MINI WIKI // AI &amp; NEURAL NETWORK FUNDAMENTALS</h2>
+        </div>
+        <span class="coord-tag muted">DOC.REF.02 // CORE_PRIMER</span>
+      </div>
+
+      <!-- Part 1: Core Concepts -->
+      <div class="subsection-label reveal">
+        <span>02.1 // CORE CONCEPTS</span>
+        <span class="muted">THREE PILLARS OF MACHINE INTELLIGENCE</span>
+      </div>
+
+      <div class="concepts-grid">
+        <article class="concept-card reveal" style="--reveal-delay: 0ms;">
+          <div class="card-head">
+            <span class="coord-tag">[01]</span>
+            <span class="mono-tag">DOMAIN_SCOPE</span>
+          </div>
+          <h3 class="concept-title">What is Artificial Intelligence?</h3>
+          <p class="concept-body">
+            Artificial Intelligence (AI) is the engineering of computational systems capable of perceiving environments, recognizing patterns, reasoning over uncertainty, and selecting actions to achieve defined objectives without explicit hand-coded rules for every scenario.
+          </p>
+          <div class="concept-spec">
+            <span class="spec-label">HIERARCHY</span>
+            <code class="spec-code">AI &sup; MACHINE LEARNING &sup; NEURAL NETWORKS</code>
+          </div>
+        </article>
+
+        <article class="concept-card reveal" style="--reveal-delay: 80ms;">
+          <div class="card-head">
+            <span class="coord-tag">[02]</span>
+            <span class="mono-tag">TOPOLOGY</span>
+          </div>
+          <h3 class="concept-title">What is a Neural Network?</h3>
+          <p class="concept-body">
+            A Neural Network is a layered graph of mathematical processing units called neurons. Raw input features propagate through weighted linear combinations and non-linear activations, transforming high-dimensional signals into structured predictions or control policies.
+          </p>
+          <div class="concept-spec">
+            <span class="spec-label">CORE COMPUTATION</span>
+            <code class="spec-code">y = &sigma;( &Sigma; w&#7522;&middot;x&#7522; + b )</code>
+          </div>
+        </article>
+
+        <article class="concept-card reveal" style="--reveal-delay: 160ms;">
+          <div class="card-head">
+            <span class="coord-tag">[03]</span>
+            <span class="mono-tag">OPTIMIZATION</span>
+          </div>
+          <h3 class="concept-title">How Training Works</h3>
+          <p class="concept-body">
+            Training iteratively minimizes prediction error across batches of experience. Each pass computes outputs, measures divergence against targets, and propagates gradients backward to nudge every weight toward lower error.
+          </p>
+          <div class="training-pipeline" aria-label="Training loop steps">
+            <div class="pipeline-step">
+              <span class="step-idx">01</span>
+              <span class="step-name">FORWARD PASS</span>
+            </div>
+            <span class="pipeline-arrow" aria-hidden="true">&rarr;</span>
+            <div class="pipeline-step">
+              <span class="step-idx">02</span>
+              <span class="step-name">LOSS EVAL</span>
+            </div>
+            <span class="pipeline-arrow" aria-hidden="true">&rarr;</span>
+            <div class="pipeline-step">
+              <span class="step-idx">03</span>
+              <span class="step-name">BACKPROP</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Part 2: Interactive Terminology Matrix -->
+      <div class="subsection-label reveal">
+        <span>02.2 // INTERACTIVE TERMINOLOGY MATRIX</span>
+        <span class="muted">HOVER TO PREVIEW &bull; CLICK TO LOCK / EXPAND</span>
+      </div>
+
+      <div class="wiki-matrix-layout reveal">
+        <div id="wiki-term-list" class="wiki-term-list" role="region" aria-label="Neural Network Terminology List">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <aside id="wiki-inspector" class="wiki-inspector" aria-live="polite" aria-label="Selected Term Details">
+          <!-- Populated dynamically by app.js -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 3: The 10-Model Deck & GitHub Download Hub -->
+    <section id="models" class="section models-section" aria-labelledby="models-heading">
+      <div class="section-bar reveal">
+        <div class="section-bar-left">
+          <span class="coord-tag">[03]</span>
+          <h2 id="models-heading" class="section-title">MODEL DECK // PRE-TRAINED WEIGHTS HUB</h2>
+        </div>
+        <span id="models-count-badge" class="coord-tag muted">REPO./MODELS/ [10]</span>
+      </div>
+
+      <div class="filter-bar reveal" role="tablist" aria-label="Filter models by domain">
+        <button type="button" class="filter-tab is-active" role="tab" aria-selected="true" data-filter="ALL">
+          ALL [10]
+        </button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="CONTROL & PHYSICS">
+          CONTROL &amp; PHYSICS [5]
+        </button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="VISION & AUDIO">
+          VISION &amp; AUDIO [2]
+        </button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="NLP & STRATEGY">
+          NLP &amp; STRATEGY [3]
+        </button>
+      </div>
+
+      <div id="model-grid" class="model-grid" aria-live="polite">
+        <!-- Populated dynamically from models.json (with inline fallback) -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Brutalist Footer -->
+  <footer id="footer" class="footer">
+    <div class="footer-grid">
+      <div class="footer-cell">
+        <span class="coord-tag">[SYS.ID]</span>
+        <h2 class="footer-title">NEURAL NETWORK // STATIC HUB</h2>
+        <p class="footer-desc">
+          Zero-dependency educational showcase and pre-trained lightweight neural network weights repository engineered for direct GitHub Pages deployment.
+        </p>
+      </div>
+
+      <div class="footer-cell">
+        <span class="coord-tag">[INDEX]</span>
+        <ul class="footer-links">
+          <li><a href="#hero" data-scroll-target="#hero">[01] TOP // 3D TUNNEL &uarr;</a></li>
+          <li><a href="#wiki" data-scroll-target="#wiki">[02] MINI WIKI // FUNDAMENTALS</a></li>
+          <li><a href="#models" data-scroll-target="#models">[03] MODEL DECK // 10 WEIGHTS</a></li>
+          <li><a href="./models/README.md">[DIR] /MODELS/ README.MD</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-cell footer-repo-cell">
+        <span class="coord-tag">[DEPLOY]</span>
+        <p class="footer-desc">
+          Drop compiled <code>.onnx</code>, <code>.pth</code>, or <code>.json</code> weights into <code>/models/</code> or configure Release links in <code>models.json</code>.
+        </p>
+        <a id="footer-repo-link" href="https://github.com/yigitozkan56/neural-network-hub" target="_blank" rel="noopener noreferrer" class="brutal-btn footer-btn">
+          [ GITHUB REPOSITORY &#8599; ]
+        </a>
+        <span class="footer-build-note">ZERO-DEP HTML5 / CSS3 / VANILLA JS</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>SYS.VER.1.0 // MONOCHROME BRUTALIST SPEC</span>
+      <span>100% STATIC // GITHUB PAGES READY</span>
+    </div>
+  </footer>
+
+  <!-- Brutalist Toast Feedback -->
+  <div id="status-toast" class="status-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
