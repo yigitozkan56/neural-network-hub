@@ -963,7 +963,7 @@
   function initSmoothScroll() {
     const coordsEl = document.getElementById('scroll-coords');
     const navLinks = Array.from(document.querySelectorAll('.topbar-nav .nav-link'));
-    const sections = ['hero', 'wiki', 'models']
+    const sections = ['hero', 'wiki', 'models', 'studio']
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 
@@ -1629,5 +1629,18 @@
     initScrollReveals();
     initWikiMatrix();
     initModelHub();
+
+    const exeBtn = document.getElementById('studio-download-exe');
+    if (exeBtn) {
+      exeBtn.addEventListener('click', () => {
+        showToast('DOWNLOADING NN-STUDIO-WIN64.EXE (47.1 MB) FROM GITHUB RELEASES');
+      });
+    }
+    const zipBtn = document.getElementById('studio-download-zip');
+    if (zipBtn) {
+      zipBtn.addEventListener('click', () => {
+        showToast('DOWNLOADING NN-STUDIO-SOURCE.ZIP (1.66 MB) FROM GITHUB RELEASES');
+      });
+    }
   });
 })();

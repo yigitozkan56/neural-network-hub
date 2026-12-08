@@ -24,6 +24,7 @@
         <a href="#hero" class="nav-link" data-scroll-target="#hero">[01] TUNNEL</a>
         <a href="#wiki" class="nav-link" data-scroll-target="#wiki">[02] MINI WIKI</a>
         <a href="#models" class="nav-link" data-scroll-target="#models">[03] MODEL DECK</a>
+        <a href="#studio" class="nav-link" data-scroll-target="#studio">[04] STUDIO APP</a>
       </nav>
 
       <div class="topbar-meta">
@@ -191,6 +192,169 @@
         <!-- Populated dynamically from models.json (with inline fallback) -->
       </div>
     </section>
+
+    <!-- Section 4: NN.STUDIO Compact Desktop Workbench Download Hub -->
+    <section id="studio" class="section studio-section" aria-labelledby="studio-heading">
+      <div class="section-bar reveal">
+        <div class="section-bar-left">
+          <span class="coord-tag">[04]</span>
+          <h2 id="studio-heading" class="section-title">NN.STUDIO // COMPACT DESKTOP WORKBENCH</h2>
+        </div>
+        <span class="coord-tag muted">APP.VER.1.0 // TEST &amp; CONTINUE TRAINING</span>
+      </div>
+
+      <div class="studio-grid reveal">
+        <div class="studio-panel">
+          <div class="card-head">
+            <span class="coord-tag">[WORKBENCH_SPEC]</span>
+            <span class="mono-tag">1140&times;690 COMPACT COCKPIT</span>
+          </div>
+
+          <h3 class="studio-title">Test, Simulate &amp; Continue Training Offline</h3>
+          <p class="studio-desc">
+            A compact monochrome desktop workbench engineered for all 10 <code>.onnx</code> models (and custom MLPs). Run real-time physics and interactive sandboxes, capture new samples, continue <code>Adam</code> / <code>SGD</code> / <code>ES-RL</code> training from loaded weights, and export lossless <code>.onnx</code> checkpoints with zero heavy runtime bloat.
+          </p>
+
+          <div class="studio-preview-box">
+            <div class="graph-box-header">
+              <span>COMPACT_UI_SCHEMATIC</span>
+              <span>PYQT6 + PURE NUMPY FP32</span>
+            </div>
+            <svg class="studio-wireframe-svg" viewBox="0 0 560 190" role="img" aria-label="NN.STUDIO compact monochrome desktop layout wireframe">
+              <rect x="1" y="1" width="558" height="188" fill="#000000" stroke="#444444" stroke-width="1.2" />
+              <rect x="1" y="1" width="558" height="22" fill="#0A0A0A" stroke="#2A2A2A" stroke-width="1" />
+              <text x="10" y="15" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700">■ NN.STUDIO // VER.1.0</text>
+              <text x="415" y="15" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[LOAD .ONNX] [SAVE .ONNX]</text>
+
+              <!-- Left model rail -->
+              <rect x="1" y="23" width="118" height="148" fill="#000000" stroke="#2A2A2A" stroke-width="1" />
+              <rect x="4" y="28" width="112" height="16" fill="#FFFFFF" />
+              <text x="9" y="39" fill="#000000" font-family="JetBrains Mono, monospace" font-size="7" font-weight="700">[01] PENDULUM_RL</text>
+              <text x="9" y="56" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[02] BIPEDAL_3D</text>
+              <text x="9" y="72" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[03] FOV_MAZE</text>
+              <text x="9" y="88" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[04] RAYCAST_NET</text>
+              <text x="9" y="104" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[05] LANDER_AI</text>
+              <text x="9" y="120" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[06..10] + CUSTOM</text>
+
+              <!-- Center tabs -->
+              <rect x="119" y="23" width="142" height="18" fill="#FFFFFF" />
+              <text x="128" y="35" fill="#000000" font-family="JetBrains Mono, monospace" font-size="7" font-weight="700">[01] TEST &amp; SANDBOX</text>
+              <rect x="261" y="23" width="148" height="18" fill="#0A0A0A" stroke="#2A2A2A" stroke-width="1" />
+              <text x="270" y="35" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[02] CONTINUE TRAIN</text>
+              <rect x="409" y="23" width="150" height="18" fill="#0A0A0A" stroke="#2A2A2A" stroke-width="1" />
+              <text x="418" y="35" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">[03] TENSOR WEIGHTS</text>
+
+              <!-- Sandbox viewport -->
+              <rect x="127" y="49" width="246" height="114" fill="#050505" stroke="#2A2A2A" stroke-width="1" />
+              <line x1="145" y1="142" x2="355" y2="142" stroke="#444444" stroke-width="1.5" />
+              <rect x="230" y="128" width="40" height="14" fill="#111111" stroke="#FFFFFF" stroke-width="1.2" />
+              <line x1="250" y1="128" x2="274" y2="74" stroke="#FFFFFF" stroke-width="3" />
+              <circle cx="274" cy="74" r="4" fill="#FFFFFF" />
+              <text x="135" y="62" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">LIVE PHYSICS / DRAW PAD / CHESS</text>
+
+              <!-- Right live graph + output -->
+              <rect x="381" y="49" width="170" height="56" fill="#050505" stroke="#2A2A2A" stroke-width="1" />
+              <line x1="400" y1="68" x2="465" y2="85" stroke="#444444" stroke-width="1" />
+              <line x1="400" y1="88" x2="465" y2="68" stroke="#FFFFFF" stroke-width="1" />
+              <line x1="465" y1="68" x2="530" y2="77" stroke="#FFFFFF" stroke-width="1" />
+              <line x1="465" y1="85" x2="530" y2="77" stroke="#444444" stroke-width="1" />
+              <circle cx="400" cy="68" r="3" fill="#000000" stroke="#FFFFFF" stroke-width="1" />
+              <circle cx="400" cy="88" r="3" fill="#FFFFFF" />
+              <circle cx="465" cy="68" r="3" fill="#FFFFFF" />
+              <circle cx="465" cy="85" r="3" fill="#000000" stroke="#888888" stroke-width="1" />
+              <circle cx="530" cy="77" r="3.5" fill="#FFFFFF" />
+
+              <rect x="381" y="111" width="170" height="52" fill="#050505" stroke="#2A2A2A" stroke-width="1" />
+              <text x="388" y="124" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">OUTPUT_TELEMETRY</text>
+              <rect x="388" y="132" width="154" height="7" fill="#111111" stroke="#2A2A2A" stroke-width="1" />
+              <rect x="389" y="133" width="108" height="5" fill="#FFFFFF" />
+              <rect x="388" y="145" width="154" height="7" fill="#111111" stroke="#2A2A2A" stroke-width="1" />
+              <rect x="389" y="146" width="64" height="5" fill="#888888" />
+
+              <!-- Bottom status strip -->
+              <rect x="1" y="171" width="558" height="18" fill="#0A0A0A" stroke="#2A2A2A" stroke-width="1" />
+              <text x="10" y="183" fill="#888888" font-family="JetBrains Mono, monospace" font-size="7">PARAMS: 14,421 // TRAIN_STEPS: 160 // ENGINE: NUMPY_FP32</text>
+            </svg>
+          </div>
+
+          <div class="studio-features">
+            <div class="spec-cell">
+              <span class="spec-cell-k">[01] LIVE SANDBOXES</span>
+              <span class="spec-cell-v">Cart-Pole, Walker, Maze, Driver, Lander, Chess, 28x28 Pad, Audio, NLP, Series</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-cell-k">[02] CONTINUE TRAINING</span>
+              <span class="spec-cell-v">Persistent Adam/SGD Backprop, ES-RL Evolution, CSV/JSON &amp; Captured Samples</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-cell-k">[03] LOSSLESS .ONNX I/O</span>
+              <span class="spec-cell-v">Direct Float32 Protobuf Codec — Load, Fine-Tune &amp; Re-Save Standard .ONNX</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-cell-k">[04] COMPACT FOOTPRINT</span>
+              <span class="spec-cell-v">Zero PyTorch/CUDA Bloat — Standalone Win64 .EXE or Portable Python Source</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-panel studio-download-panel">
+          <div class="card-head">
+            <span class="coord-tag">[RELEASE_V1.0.0]</span>
+            <span class="mono-tag">GITHUB RELEASES // DIRECT</span>
+          </div>
+
+          <h3 class="studio-title">Download NN.STUDIO Desktop App</h3>
+          <p class="studio-desc">
+            Includes all 10 pre-trained <code>.onnx</code> models bundled inside. Run the standalone Windows executable directly with zero setup, or grab the portable source archive for Windows, macOS, and Linux.
+          </p>
+
+          <div class="studio-meta-grid">
+            <div class="spec-cell">
+              <span class="spec-cell-k">WIN64 STANDALONE</span>
+              <span class="spec-cell-v">NN-Studio-Win64.exe &bull; 47.1 MB</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-cell-k">PORTABLE SOURCE</span>
+              <span class="spec-cell-v">NN-Studio-Source.zip &bull; 1.66 MB</span>
+            </div>
+          </div>
+
+          <div class="studio-dl-stack">
+            <a
+              id="studio-download-exe"
+              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.0.0/NN-Studio-Win64.exe"
+              class="brutal-btn studio-primary-btn"
+              download="NN-Studio-Win64.exe"
+            >
+              [ DOWNLOAD NN.STUDIO WIN64 (.EXE // 47.1 MB) &darr; ]
+            </a>
+
+            <a
+              id="studio-download-zip"
+              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.0.0/NN-Studio-Source.zip"
+              class="brutal-btn"
+              download="NN-Studio-Source.zip"
+            >
+              [ DOWNLOAD PORTABLE SOURCE (.ZIP // 1.66 MB) &darr; ]
+            </a>
+
+            <a
+              href="https://github.com/yigitozkan56/neural-network-hub/tree/main/studio"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="brutal-btn studio-ghost-btn"
+            >
+              [ BROWSE /STUDIO/ SOURCE ON GITHUB &#8599; ]
+            </a>
+          </div>
+
+          <div class="studio-cli-box">
+            <span class="spec-cell-k">RUN FROM SOURCE (PYTHON 3.10+)</span>
+            <code class="studio-cli-code">pip install PyQt6 numpy &amp;&amp; python studio/nn_studio.py</code>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Brutalist Footer -->
@@ -210,6 +374,7 @@
           <li><a href="#hero" data-scroll-target="#hero">[01] TOP // 3D TUNNEL &uarr;</a></li>
           <li><a href="#wiki" data-scroll-target="#wiki">[02] MINI WIKI // FUNDAMENTALS</a></li>
           <li><a href="#models" data-scroll-target="#models">[03] MODEL DECK // 10 WEIGHTS</a></li>
+          <li><a href="#studio" data-scroll-target="#studio">[04] NN.STUDIO // DESKTOP APP</a></li>
           <li><a href="./models/README.md">[DIR] /MODELS/ README.MD</a></li>
         </ul>
       </div>

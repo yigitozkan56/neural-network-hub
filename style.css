@@ -1131,6 +1131,107 @@ pre {
 }
 
 /* ==========================================================================
+   SECTION 4: NN.STUDIO COMPACT DESKTOP WORKBENCH DOWNLOAD HUB
+   ========================================================================== */
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.studio-panel {
+  background: var(--bg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.studio-title {
+  margin: 0;
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.studio-desc {
+  margin: 0;
+  color: var(--light-gray);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.studio-desc code {
+  font-family: var(--font-mono);
+  background: var(--mist);
+  color: var(--fg);
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+}
+
+.studio-preview-box {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px 14px;
+}
+
+.studio-wireframe-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.studio-features,
+.studio-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.studio-dl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.studio-primary-btn {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+
+.studio-primary-btn:hover {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.studio-ghost-btn {
+  border-color: var(--border-mid);
+  color: var(--light-gray);
+}
+
+.studio-cli-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.studio-cli-code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--fg);
+  word-break: break-word;
+}
+
+/* ==========================================================================
    FOOTER & TOAST
    ========================================================================== */
 
@@ -1263,6 +1364,10 @@ pre {
   .footer-grid {
     grid-template-columns: 1fr;
   }
+
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 960px) {
@@ -1334,8 +1439,14 @@ pre {
     font-size: 0.72rem;
   }
 
-  .model-specs {
+  .model-specs,
+  .studio-features,
+  .studio-meta-grid {
     grid-template-columns: 1fr;
+  }
+
+  .studio-panel {
+    padding: 20px 16px;
   }
 
   .footer-bottom {
