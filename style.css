@@ -810,6 +810,22 @@ pre {
   color: var(--bg);
 }
 
+.filter-tab-trained {
+  border-left: 1px solid var(--fg);
+  color: var(--light-gray);
+}
+
+.trained-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  background: var(--fg);
+  color: var(--bg);
+  text-transform: uppercase;
+}
+
 .model-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1357,7 +1373,23 @@ pre {
     grid-template-columns: 1fr;
   }
 
-  .model-grid {
+  .filter-tab-trained {
+  border-left: 1px solid var(--fg);
+  color: var(--light-gray);
+}
+
+.trained-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 8px;
+  background: var(--fg);
+  color: var(--bg);
+  text-transform: uppercase;
+}
+
+.model-grid {
     grid-template-columns: 1fr;
   }
 

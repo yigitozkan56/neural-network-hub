@@ -37,6 +37,16 @@ def _activate(z: np.ndarray, act: str, leaky_alpha: float = 0.01) -> np.ndarray:
         return 1.0 / (1.0 + np.exp(-zc))
     if act == "LeakyRelu":
         return np.where(z > 0.0, z, leaky_alpha * z)
+    if act == "Elu":
+        return np.where(z > 0.0, z, np.exp(np.clip(z, -30.0, 0.0)) - 1.0).astype(np.float32)
+    if act == "Selu":
+        alpha_s = 1.6732632423543772
+        scale_s = 1.0507009873554805
+        return (scale_s * np.where(z > 0.0, z, alpha_s * (np.exp(np.clip(z, -30.0, 0.0)) - 1.0))).astype(np.float32)
+    if act == "Gelu":
+        # Tanh approximation
+        c = 0.7978845608028654  # sqrt(2/pi)
+        return (0.5 * z * (1.0 + np.tanh(c * (z + 0.044715 * z * z * z)))).astype(np.float32)
     return z
 
 
@@ -49,6 +59,19 @@ def _activate_grad(z: np.ndarray, a: np.ndarray, act: str, leaky_alpha: float = 
         return (a * (1.0 - a)).astype(np.float32)
     if act == "LeakyRelu":
         return np.where(z > 0.0, 1.0, leaky_alpha).astype(np.float32)
+    if act == "Elu":
+        return np.where(z > 0.0, 1.0, a + 1.0).astype(np.float32)
+    if act == "Selu":
+        alpha_s = 1.6732632423543772
+        scale_s = 1.0507009873554805
+        return np.where(z > 0.0, scale_s, a + scale_s * alpha_s).astype(np.float32)
+    if act == "Gelu":
+        c = 0.7978845608028654
+        u = c * (z + 0.044715 * z * z * z)
+        th = np.tanh(u)
+        sech2 = 1.0 - th * th
+        du = c * (1.0 + 3.0 * 0.044715 * z * z)
+        return (0.5 * (1.0 + th) + 0.5 * z * sech2 * du).astype(np.float32)
     return np.ones_like(z, dtype=np.float32)
 
 
@@ -168,6 +191,7 @@ class NeuralEngine:
         optimizer: str = "Adam",
         weight_decay: float = 1e-4,
         grad_clip: float = 2.0,
+        record: bool = True,
     ) -> Tuple[float, float, float]:
         """Execute one supervised gradient update step. Returns (loss, metric, grad_norm)."""
         X_b = np.asarray(X, dtype=np.float32)
@@ -176,7 +200,8 @@ class NeuralEngine:
         batch_n = max(1, X_b.shape[0])
 
         out, cache = self._forward_with_cache(X_b)
-        self.last_activations = [X_b[0].copy()] + [item[2][0].copy() for item in cache]
+        if record:
+            self.last_activations = [X_b[0].copy()] + [item[2][0].copy() for item in cache]
 
         if loss_type == "cross_entropy":
             probs = _softmax(out)

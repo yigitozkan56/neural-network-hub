@@ -51,11 +51,15 @@ def load_manifest(bundle_root: Path) -> List[dict]:
 
 
 def run_self_test() -> int:
-    """Verify ONNX load, forward pass, supervised backprop, and lossless .onnx round-trip."""
+    """Verify ONNX load, sandbox detection, forward pass, backprop, and lossless .onnx round-trip."""
+    from studio.sandboxes import detect_sandbox_id
+
     root = get_bundle_root()
     models_dir = root / "models"
-    manifest = load_manifest(root)
-    onnx_files = [models_dir / m["filename"] for m in manifest] if manifest else sorted(models_dir.glob("*.onnx"))
+    trained_dir = models_dir / "trained"
+    onnx_files = sorted(models_dir.glob("*.onnx"))
+    if trained_dir.exists():
+        onnx_files.extend(sorted(trained_dir.glob("*.onnx")))
     if not onnx_files:
         print("SELF-TEST FAIL: No .onnx files found in", models_dir)
         return 1
@@ -65,6 +69,7 @@ def run_self_test() -> int:
         tmp_path = Path(tmpdir)
         for p in onnx_files:
             model = load_onnx_mlp(p)
+            sid = detect_sandbox_id(model, p.name)
             engine = NeuralEngine(model)
             x = rng.normal(0.0, 0.5, size=(8, model.in_dim)).astype(np.float32)
             y_before = engine.forward(x)
@@ -83,11 +88,15 @@ def run_self_test() -> int:
             out_onnx = tmp_path / p.name
             save_onnx_mlp(engine.model, out_onnx)
             reloaded = load_onnx_mlp(out_onnx)
+            assert detect_sandbox_id(reloaded, out_onnx.name) == sid, f"Sandbox mismatch for {p.name}"
             eng2 = NeuralEngine(reloaded)
             y_after = eng2.forward(x)
             y_expected = engine.forward(x)
             assert np.allclose(y_after, y_expected, atol=1e-5), f"Round-trip mismatch for {p.name}"
-            print(f"[OK] {p.name:28s} | IN={model.in_dim:4d} OUT={model.out_dim:2d} PARAMS={model.total_params:6d} | LOSS {losses[0]:.4f}->{losses[-1]:.4f}")
+            print(
+                f"[OK] {p.name:36s} | SB={sid:7s} | IN={model.in_dim:4d} OUT={model.out_dim:2d} "
+                f"PARAMS={model.total_params:6d} | LOSS {losses[0]:.4f}->{losses[-1]:.4f}"
+            )
 
     print(f"SELF-TEST PASSED: {len(onnx_files)} models verified.")
     return 0
@@ -98,7 +107,7 @@ def run_self_test() -> int:
 # ---------------------------------------------------------------------------
 
 
-def launch_gui() -> int:
+def launch_gui(initial_onnx: Optional[str] = None) -> int:
     from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal
     from PyQt6.QtWidgets import (
         QApplication,
@@ -122,7 +131,7 @@ def launch_gui() -> int:
         QWidget,
     )
 
-    from studio.sandboxes import BaseSandbox, create_sandbox
+    from studio.sandboxes import SANDBOX_NAMES, BaseSandbox, create_sandbox, detect_sandbox_id
     from studio.theme import BRUTALIST_QSS
     from studio.widgets import (
         NeuralGraphWidget,
@@ -132,7 +141,7 @@ def launch_gui() -> int:
     )
 
     class TrainingWorker(QThread):
-        stepDone = pyqtSignal(int, float, float, float)
+        stepDone = pyqtSignal(int, float, float, float, float)
         finishedRun = pyqtSignal(str)
         failedRun = pyqtSignal(str)
 
@@ -147,6 +156,8 @@ def launch_gui() -> int:
             batch_size: int,
             total_steps: int,
             custom_data: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+            speed_mult: int = 1,
+            headless: bool = False,
         ):
             super().__init__()
             self.engine = engine
@@ -158,6 +169,8 @@ def launch_gui() -> int:
             self.batch_size = batch_size
             self.total_steps = total_steps
             self.custom_data = custom_data
+            self.speed_mult = max(1, int(speed_mult))
+            self.headless = bool(headless)
             self._paused = False
             self._stop = False
 
@@ -167,69 +180,96 @@ def launch_gui() -> int:
         def request_stop(self) -> None:
             self._stop = True
 
+        def _exec_single_step(self, rng: np.random.Generator, record: bool) -> Tuple[float, float, float]:
+            if self.mode == "ES_RL":
+                pop = 8 if self.speed_mult >= 20 else 10
+                return self.engine.train_step_es(
+                    self.sandbox.evaluate_rl_episode,
+                    sigma=0.04,
+                    lr=max(0.002, self.lr * 3.0),
+                    pop_size=pop,
+                )
+            if self.mode == "CAPTURED":
+                ds = self.sandbox.get_user_dataset()
+                if ds is None:
+                    raise ValueError("No captured samples yet. Use [+ TRAIN SAMPLE] in Sandbox first.")
+                X_all, Y_all, ds_loss = ds
+                idx = rng.integers(0, len(X_all), size=min(self.batch_size, len(X_all)))
+                return self.engine.train_step_supervised(
+                    X_all[idx],
+                    Y_all[idx],
+                    loss_type=self.loss_type or ds_loss,
+                    lr=self.lr,
+                    optimizer=self.optimizer,
+                    record=record,
+                )
+            if self.mode == "DATASET":
+                if self.custom_data is None:
+                    raise ValueError("No CSV/JSON dataset loaded.")
+                X_all, Y_all = self.custom_data
+                idx = rng.integers(0, len(X_all), size=min(self.batch_size, len(X_all)))
+                return self.engine.train_step_supervised(
+                    X_all[idx],
+                    Y_all[idx],
+                    loss_type=self.loss_type,
+                    lr=self.lr,
+                    optimizer=self.optimizer,
+                    record=record,
+                )
+
+            X_b, Y_b, auto_loss = self.sandbox.generate_training_batch(self.batch_size)
+            chosen_loss = auto_loss if self.loss_type == "AUTO" else self.loss_type
+            return self.engine.train_step_supervised(
+                X_b,
+                Y_b,
+                loss_type=chosen_loss,
+                lr=self.lr,
+                optimizer=self.optimizer,
+                record=record,
+            )
+
         def run(self) -> None:
             try:
                 self.engine.push_snapshot()
                 rng = np.random.default_rng()
-                for step in range(1, self.total_steps + 1):
+                t0 = time.perf_counter()
+                step = 0
+                chunk = self.speed_mult
+                while step < self.total_steps:
                     while self._paused and not self._stop:
                         time.sleep(0.05)
                     if self._stop:
-                        self.finishedRun.emit(f"STOPPED AT STEP {step - 1}")
+                        self.finishedRun.emit(f"STOPPED AT STEP {step}")
                         return
 
-                    if self.mode == "ES_RL":
-                        loss, metric, gnorm = self.engine.train_step_es(
-                            self.sandbox.evaluate_rl_episode,
-                            sigma=0.04,
-                            lr=max(0.002, self.lr * 3.0),
-                            pop_size=10,
-                        )
-                    elif self.mode == "CAPTURED":
-                        ds = self.sandbox.get_user_dataset()
-                        if ds is None:
-                            raise ValueError("No captured samples yet. Use [+ TRAIN SAMPLE] in Sandbox first.")
-                        X_all, Y_all, ds_loss = ds
-                        idx = rng.integers(0, len(X_all), size=min(self.batch_size, len(X_all)))
-                        loss, metric, gnorm = self.engine.train_step_supervised(
-                            X_all[idx],
-                            Y_all[idx],
-                            loss_type=self.loss_type or ds_loss,
-                            lr=self.lr,
-                            optimizer=self.optimizer,
-                        )
-                    elif self.mode == "DATASET":
-                        if self.custom_data is None:
-                            raise ValueError("No CSV/JSON dataset loaded.")
-                        X_all, Y_all = self.custom_data
-                        idx = rng.integers(0, len(X_all), size=min(self.batch_size, len(X_all)))
-                        loss, metric, gnorm = self.engine.train_step_supervised(
-                            X_all[idx],
-                            Y_all[idx],
-                            loss_type=self.loss_type,
-                            lr=self.lr,
-                            optimizer=self.optimizer,
-                        )
-                    else:  # BUILTIN_TASK
-                        X_b, Y_b, auto_loss = self.sandbox.generate_training_batch(self.batch_size)
-                        chosen_loss = auto_loss if self.loss_type == "AUTO" else self.loss_type
-                        loss, metric, gnorm = self.engine.train_step_supervised(
-                            X_b,
-                            Y_b,
-                            loss_type=chosen_loss,
-                            lr=self.lr,
-                            optimizer=self.optimizer,
-                        )
+                    batch_n = min(chunk, self.total_steps - step)
+                    last_loss = 0.0
+                    last_metric = 0.0
+                    last_gnorm = 0.0
+                    for k in range(batch_n):
+                        if self._stop:
+                            self.finishedRun.emit(f"STOPPED AT STEP {step}")
+                            return
+                        is_chunk_end = k == batch_n - 1
+                        rec = is_chunk_end and not self.headless
+                        last_loss, last_metric, last_gnorm = self._exec_single_step(rng, record=rec)
+                        step += 1
 
-                    self.stepDone.emit(step, loss, metric, gnorm)
-                    time.sleep(0.004)
+                    elapsed = max(1e-4, time.perf_counter() - t0)
+                    sps = step / elapsed
+                    self.stepDone.emit(step, last_loss, last_metric, last_gnorm, sps)
+                    if self.speed_mult == 1:
+                        time.sleep(0.004)
 
-                self.finishedRun.emit(f"COMPLETED {self.total_steps} STEPS")
+                elapsed = max(1e-4, time.perf_counter() - t0)
+                self.finishedRun.emit(
+                    f"COMPLETED {self.total_steps} STEPS IN {elapsed:.2f}S ({self.total_steps / elapsed:.0f} STEPS/S)"
+                )
             except Exception as exc:
                 self.failedRun.emit(str(exc))
 
     class MainWindow(QMainWindow):
-        def __init__(self):
+        def __init__(self, initial_onnx: Optional[str] = None):
             super().__init__()
             self.bundle_root = get_bundle_root()
             self.user_root = get_user_data_root()
@@ -242,10 +282,12 @@ def launch_gui() -> int:
             self.custom_dataset: Optional[Tuple[np.ndarray, np.ndarray]] = None
             self.custom_dataset_name: str = ""
             self.worker: Optional[TrainingWorker] = None
+            self._last_ui_refresh = 0.0
 
             self.setWindowTitle("NN.STUDIO // COMPACT NEURAL WORKBENCH")
             self.resize(1140, 690)
             self.setMinimumSize(960, 600)
+            self.setAcceptDrops(True)
 
             self.sim_timer = QTimer(self)
             self.sim_timer.setInterval(45)
@@ -253,35 +295,48 @@ def launch_gui() -> int:
 
             self._discover_models()
             self._build_ui()
-            if self.model_entries:
+            if initial_onnx and Path(initial_onnx).exists():
+                self._load_external_onnx(initial_onnx, auto_sim=True)
+            elif self.model_entries:
                 self._select_model(self.model_entries[0]["key"])
 
         def _discover_models(self) -> None:
             models_dir = self.bundle_root / "models"
+            trained_dir = models_dir / "trained"
             if self.manifest:
                 for m in self.manifest:
-                    p = models_dir / m["filename"]
-                    if p.exists():
+                    if m.get("trained"):
+                        continue
+                    base_p = models_dir / m["filename"]
+                    trained_p = trained_dir / f"{Path(m['filename']).stem}_trained.onnx"
+                    chosen = trained_p if trained_p.exists() else base_p
+                    if chosen.exists():
+                        sub = f"PRE-TRAINED // {m['category']}" if trained_p.exists() else m["category"]
                         self.model_entries.append(
                             {
                                 "key": m["id"],
                                 "id": m["id"],
+                                "sandbox_id": m["id"],
                                 "name": m["name"],
-                                "category": m["category"],
+                                "category": sub,
                                 "architecture": m["architecture"],
-                                "path": str(p),
+                                "path": str(chosen),
                             }
                         )
             else:
                 for idx, p in enumerate(sorted(models_dir.glob("*.onnx")), start=1):
+                    trained_p = trained_dir / f"{p.stem}_trained.onnx"
+                    chosen = trained_p if trained_p.exists() else p
+                    sid = f"{idx:02d}"
                     self.model_entries.append(
                         {
-                            "key": f"{idx:02d}",
-                            "id": f"{idx:02d}",
+                            "key": sid,
+                            "id": sid,
+                            "sandbox_id": sid,
                             "name": p.stem.upper(),
-                            "category": "LOCAL",
+                            "category": "PRE-TRAINED" if trained_p.exists() else "LOCAL",
                             "architecture": "ONNX MLP",
-                            "path": str(p),
+                            "path": str(chosen),
                         }
                     )
 
@@ -518,15 +573,26 @@ def launch_gui() -> int:
 
             row1.addWidget(QLabel("STEPS"))
             self.sp_steps = QSpinBox()
-            self.sp_steps.setRange(10, 5000)
-            self.sp_steps.setValue(160)
+            self.sp_steps.setRange(10, 20000)
+            self.sp_steps.setValue(300)
             row1.addWidget(self.sp_steps)
+
+            row1.addWidget(QLabel("SPEED"))
+            self.cb_speed = QComboBox()
+            self.cb_speed.addItem("1x NORMAL", (1, False))
+            self.cb_speed.addItem("5x FAST", (5, False))
+            self.cb_speed.addItem("20x TURBO", (20, False))
+            self.cb_speed.addItem("50x MAX (HEADLESS)", (50, True))
+            self.cb_speed.setCurrentIndex(2)
+            row1.addWidget(self.cb_speed)
             clay.addLayout(row1)
 
             row2 = QHBoxLayout()
             row2.setSpacing(6)
             self.btn_train_start = QPushButton("[ ▶ START TRAINING ]")
             self.btn_train_start.setObjectName("PrimaryBtn")
+            self.btn_train_turbo = QPushButton("[ ⚡ TURBO TRAIN (+500) ]")
+            self.btn_train_turbo.setObjectName("PrimaryBtn")
             self.btn_train_pause = QPushButton("[ ⏸ PAUSE ]")
             self.btn_train_pause.setCheckable(True)
             self.btn_train_pause.setEnabled(False)
@@ -538,6 +604,7 @@ def launch_gui() -> int:
             self.btn_load_ds = QPushButton("[ LOAD CSV/JSON ]")
 
             self.btn_train_start.clicked.connect(self._start_training)
+            self.btn_train_turbo.clicked.connect(self._start_turbo_training)
             self.btn_train_pause.toggled.connect(self._pause_training)
             self.btn_train_stop.clicked.connect(self._stop_training)
             self.btn_undo.clicked.connect(self._undo_weights)
@@ -547,6 +614,7 @@ def launch_gui() -> int:
 
             for b in (
                 self.btn_train_start,
+                self.btn_train_turbo,
                 self.btn_train_pause,
                 self.btn_train_stop,
                 self.btn_undo,
@@ -650,7 +718,7 @@ def launch_gui() -> int:
                 self.active_sandbox.deleteLater()
                 self.active_sandbox = None
 
-            sb = create_sandbox(entry["id"], engine.model.in_dim, engine.model.out_dim)
+            sb = create_sandbox(entry.get("sandbox_id", entry["id"]), engine.model.in_dim, engine.model.out_dim)
             sb.inputChanged.connect(lambda _vec: self._run_inference())
             sb.sampleCaptured.connect(self._update_captured_label)
             self.sandbox_host.addWidget(sb)
@@ -704,6 +772,12 @@ def launch_gui() -> int:
         def _update_captured_label(self, count: int) -> None:
             self.cb_train_mode.setItemText(1, f"CAPTURED SAMPLES ({count})")
 
+        def _start_turbo_training(self) -> None:
+            self.cb_speed.setCurrentIndex(self.cb_speed.count() - 1)
+            if self.sp_steps.value() < 500:
+                self.sp_steps.setValue(500)
+            self._start_training()
+
         def _start_training(self) -> None:
             eng = self._current_engine()
             sb = self.active_sandbox
@@ -728,6 +802,9 @@ def launch_gui() -> int:
                 loss_type = "REWARD" if mode == "ES_RL" else sb.default_loss
             self.sparkline.clear("REWARD" if mode == "ES_RL" else "METRIC")
 
+            speed_mult, headless = self.cb_speed.currentData() or (1, False)
+            self._last_ui_refresh = time.monotonic()
+
             self.worker = TrainingWorker(
                 engine=eng,
                 sandbox=sb,
@@ -738,16 +815,20 @@ def launch_gui() -> int:
                 batch_size=int(self.sp_batch.value()),
                 total_steps=int(self.sp_steps.value()),
                 custom_data=self.custom_dataset,
+                speed_mult=int(speed_mult),
+                headless=bool(headless),
             )
             self.worker.stepDone.connect(self._on_train_step)
             self.worker.finishedRun.connect(self._on_train_finished)
             self.worker.failedRun.connect(self._on_train_failed)
 
             self.btn_train_start.setEnabled(False)
+            self.btn_train_turbo.setEnabled(False)
             self.btn_train_pause.setEnabled(True)
             self.btn_train_pause.setChecked(False)
             self.btn_train_stop.setEnabled(True)
-            self._set_status(f"TRAINING ({mode})...")
+            speed_tag = f"{speed_mult}X HEADLESS" if headless else f"{speed_mult}X"
+            self._set_status(f"TRAINING ({mode} // {speed_tag})...")
             self.worker.start()
 
         def _pause_training(self, paused: bool) -> None:
@@ -760,17 +841,21 @@ def launch_gui() -> int:
             if self.worker:
                 self.worker.request_stop()
 
-        def _on_train_step(self, step: int, loss: float, metric: float, gnorm: float) -> None:
+        def _on_train_step(self, step: int, loss: float, metric: float, gnorm: float, sps: float) -> None:
             self.sparkline.append_point(loss, metric)
             self.lbl_train_log.setText(
-                f"STEP {step:04d} // LOSS={loss:.5f} // METRIC={metric:.4f} // |GRAD|={gnorm:.3f}"
+                f"STEP {step:05d} // LOSS={loss:.5f} // METRIC={metric:.4f} // |GRAD|={gnorm:.3f} // {sps:.0f} STEPS/S"
             )
-            if step % 5 == 0:
+            now = time.monotonic()
+            is_headless = bool(self.worker and self.worker.headless)
+            if not is_headless and (now - self._last_ui_refresh) >= 0.20:
+                self._last_ui_refresh = now
                 self._run_inference()
                 self._refresh_header_and_footer()
 
         def _on_train_finished(self, msg: str) -> None:
             self.btn_train_start.setEnabled(True)
+            self.btn_train_turbo.setEnabled(True)
             self.btn_train_pause.setEnabled(False)
             self.btn_train_pause.setChecked(False)
             self.btn_train_pause.setText("[ ⏸ PAUSE ]")
@@ -832,21 +917,34 @@ def launch_gui() -> int:
             except Exception as exc:
                 QMessageBox.warning(self, "Dataset Load Error", str(exc))
 
-        def _open_custom_onnx(self) -> None:
-            path, _ = QFileDialog.getOpenFileName(
-                self, "Open ONNX Model", str(self.user_root), "ONNX Models (*.onnx)"
-            )
-            if not path:
-                return
+        def dragEnterEvent(self, event) -> None:  # noqa: N802
+            if event.mimeData().hasUrls():
+                for url in event.mimeData().urls():
+                    if url.toLocalFile().lower().endswith(".onnx"):
+                        event.acceptProposedAction()
+                        return
+            event.ignore()
+
+        def dropEvent(self, event) -> None:  # noqa: N802
+            for url in event.mimeData().urls():
+                local = url.toLocalFile()
+                if local.lower().endswith(".onnx"):
+                    self._load_external_onnx(local, auto_sim=True)
+                    break
+
+        def _load_external_onnx(self, path: str, auto_sim: bool = True) -> None:
             try:
                 model = load_onnx_mlp(path)
                 p = Path(path)
+                detected_id = detect_sandbox_id(model, p.name)
+                sb_name = SANDBOX_NAMES.get(detected_id, "GENERIC_TENSOR")
                 key = f"C{len(self.model_entries) + 1:02d}"
                 entry = {
                     "key": key,
                     "id": key,
+                    "sandbox_id": detected_id,
                     "name": p.stem.upper(),
-                    "category": "CUSTOM ONNX",
+                    "category": f"ONNX // {sb_name}",
                     "architecture": f"{len(model.layers)}-LAYER MLP",
                     "path": str(p),
                 }
@@ -854,9 +952,22 @@ def launch_gui() -> int:
                 self.engines[key] = NeuralEngine(model)
                 self._add_rail_button(entry)
                 self._select_model(key)
-                self._set_status(f"LOADED CUSTOM ONNX: {p.name}")
+                self._switch_tab(0)
+                if auto_sim and self.active_sandbox and self.active_sandbox.supports_sim:
+                    self.btn_live_sim.setChecked(True)
+                    self._set_status(f"LOADED {p.name} -> AUTO SANDBOX: {sb_name} [LIVE SIM ACTIVE]")
+                else:
+                    self._set_status(f"LOADED ONNX: {p.name} -> SANDBOX: {sb_name}")
             except Exception as exc:
                 QMessageBox.warning(self, "ONNX Load Error", str(exc))
+
+        def _open_custom_onnx(self) -> None:
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Open ONNX Model", str(self.user_root), "ONNX Models (*.onnx)"
+            )
+            if not path:
+                return
+            self._load_external_onnx(path, auto_sim=True)
 
         def _save_current_onnx(self) -> None:
             eng = self._current_engine()
@@ -984,7 +1095,7 @@ def launch_gui() -> int:
 
     app = QApplication(sys.argv)
     app.setStyleSheet(BRUTALIST_QSS)
-    win = MainWindow()
+    win = MainWindow(initial_onnx=initial_onnx)
     win.show()
     return app.exec()
 
@@ -992,7 +1103,8 @@ def launch_gui() -> int:
 def main() -> int:
     if "--self-test" in sys.argv:
         return run_self_test()
-    return launch_gui()
+    initial_onnx = next((arg for arg in sys.argv[1:] if arg.lower().endswith(".onnx")), None)
+    return launch_gui(initial_onnx=initial_onnx)
 
 
 if __name__ == "__main__":

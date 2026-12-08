@@ -170,12 +170,15 @@
           <span class="coord-tag">[03]</span>
           <h2 id="models-heading" class="section-title">MODEL DECK // PRE-TRAINED WEIGHTS HUB</h2>
         </div>
-        <span id="models-count-badge" class="coord-tag muted">REPO./MODELS/ [10]</span>
+        <span id="models-count-badge" class="coord-tag muted">REPO./MODELS/ [20]</span>
       </div>
 
       <div class="filter-bar reveal" role="tablist" aria-label="Filter models by domain">
         <button type="button" class="filter-tab is-active" role="tab" aria-selected="true" data-filter="ALL">
-          ALL [10]
+          ALL [20]
+        </button>
+        <button type="button" class="filter-tab filter-tab-trained" role="tab" aria-selected="false" data-filter="EĞİTİLMİŞ VERSİYONLAR">
+          EĞİTİLMİŞ VERSİYONLAR [10]
         </button>
         <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="CONTROL & PHYSICS">
           CONTROL &amp; PHYSICS [5]
@@ -210,9 +213,9 @@
             <span class="mono-tag">1140&times;690 COMPACT COCKPIT</span>
           </div>
 
-          <h3 class="studio-title">Test, Simulate &amp; Continue Training Offline</h3>
+          <h3 class="studio-title">Test, Simulate &amp; Turbo-Train Offline</h3>
           <p class="studio-desc">
-            A compact monochrome desktop workbench engineered for all 10 <code>.onnx</code> models (and custom MLPs). Run real-time physics and interactive sandboxes, capture new samples, continue <code>Adam</code> / <code>SGD</code> / <code>ES-RL</code> training from loaded weights, and export lossless <code>.onnx</code> checkpoints with zero heavy runtime bloat.
+            A compact monochrome desktop workbench engineered for all 10 pre-trained <code>.onnx</code> models and any external <code>.onnx</code> downloaded from this hub. Drag-and-drop any <code>.onnx</code> file to auto-detect its domain sandbox and launch its live simulation (including 3D Terrain Bipedal Walker, Chess AI self-play, Cart-Pole, Maze, Driver, Lander, 28x28 OCR, Audio, NLP &amp; Series), or run <code>50x MAX HEADLESS</code> accelerated training.
           </p>
 
           <div class="studio-preview-box">
@@ -279,27 +282,27 @@
 
           <div class="studio-features">
             <div class="spec-cell">
-              <span class="spec-cell-k">[01] LIVE SANDBOXES</span>
-              <span class="spec-cell-v">Cart-Pole, Walker, Maze, Driver, Lander, Chess, 28x28 Pad, Audio, NLP, Series</span>
+              <span class="spec-cell-k">[01] ALL-10 LIVE SIMS</span>
+              <span class="spec-cell-v">Cart-Pole, 3D Walker, Maze, Driver, Lander, Chess AI Self-Play, OCR, Audio, NLP, Series</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-cell-k">[02] CONTINUE TRAINING</span>
-              <span class="spec-cell-v">Persistent Adam/SGD Backprop, ES-RL Evolution, CSV/JSON &amp; Captured Samples</span>
+              <span class="spec-cell-k">[02] TURBO TRAINING</span>
+              <span class="spec-cell-v">1x..50x Headless Accelerator, One-Click +500 Turbo, Adam/SGD/ES-RL &amp; CSV/JSON</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-cell-k">[03] LOSSLESS .ONNX I/O</span>
-              <span class="spec-cell-v">Direct Float32 Protobuf Codec — Load, Fine-Tune &amp; Re-Save Standard .ONNX</span>
+              <span class="spec-cell-k">[03] UNIVERSAL .ONNX I/O</span>
+              <span class="spec-cell-v">Drag-Drop / CLI Open Any Hub .ONNX &mdash; Auto-Detects Sandbox &amp; Starts Live Sim</span>
             </div>
             <div class="spec-cell">
-              <span class="spec-cell-k">[04] COMPACT FOOTPRINT</span>
-              <span class="spec-cell-v">Zero PyTorch/CUDA Bloat — Standalone Win64 .EXE or Portable Python Source</span>
+              <span class="spec-cell-k">[04] PRE-TRAINED BUNDLE</span>
+              <span class="spec-cell-v">All 10 Models Pre-Trained Locally &amp; Ready &mdash; Standalone Win64 .EXE or Source</span>
             </div>
           </div>
         </div>
 
         <div class="studio-panel studio-download-panel">
           <div class="card-head">
-            <span class="coord-tag">[RELEASE_V1.0.0]</span>
+            <span class="coord-tag">[RELEASE_V1.1.0]</span>
             <span class="mono-tag">GITHUB RELEASES // DIRECT</span>
           </div>
 
@@ -311,31 +314,31 @@
           <div class="studio-meta-grid">
             <div class="spec-cell">
               <span class="spec-cell-k">WIN64 STANDALONE</span>
-              <span class="spec-cell-v">NN-Studio-Win64.exe &bull; 47.1 MB</span>
+              <span class="spec-cell-v">NN-Studio-Win64.exe &bull; 48.8 MB</span>
             </div>
             <div class="spec-cell">
               <span class="spec-cell-k">PORTABLE SOURCE</span>
-              <span class="spec-cell-v">NN-Studio-Source.zip &bull; 1.66 MB</span>
+              <span class="spec-cell-v">NN-Studio-Source.zip &bull; 3.36 MB</span>
             </div>
           </div>
 
           <div class="studio-dl-stack">
             <a
               id="studio-download-exe"
-              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.0.0/NN-Studio-Win64.exe"
+              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.1.0/NN-Studio-Win64.exe"
               class="brutal-btn studio-primary-btn"
               download="NN-Studio-Win64.exe"
             >
-              [ DOWNLOAD NN.STUDIO WIN64 (.EXE // 47.1 MB) &darr; ]
+              [ DOWNLOAD NN.STUDIO WIN64 (.EXE // 48.8 MB) &darr; ]
             </a>
 
             <a
               id="studio-download-zip"
-              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.0.0/NN-Studio-Source.zip"
+              href="https://github.com/yigitozkan56/neural-network-hub/releases/download/v1.1.0/NN-Studio-Source.zip"
               class="brutal-btn"
               download="NN-Studio-Source.zip"
             >
-              [ DOWNLOAD PORTABLE SOURCE (.ZIP // 1.66 MB) &darr; ]
+              [ DOWNLOAD PORTABLE SOURCE (.ZIP // 3.36 MB) &darr; ]
             </a>
 
             <a

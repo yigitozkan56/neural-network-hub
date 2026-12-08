@@ -17,6 +17,7 @@ import numpy as np
 # ONNX TensorProto.DataType constants
 TENSOR_FLOAT = 1
 TENSOR_DOUBLE = 11
+TENSOR_FLOAT16 = 10
 TENSOR_INT64 = 7
 TENSOR_INT32 = 6
 
@@ -24,6 +25,7 @@ TENSOR_INT32 = 6
 ATTR_FLOAT = 1
 ATTR_INT = 2
 ATTR_STRING = 3
+ATTR_TENSOR = 4
 
 
 @dataclass
@@ -221,6 +223,8 @@ def _parse_tensor(buf: bytes) -> Tuple[str, np.ndarray]:
     if raw_data:
         if data_type == TENSOR_FLOAT:
             arr = np.frombuffer(raw_data, dtype="<f4").copy()
+        elif data_type == TENSOR_FLOAT16:
+            arr = np.frombuffer(raw_data, dtype="<f2").astype(np.float32)
         elif data_type == TENSOR_DOUBLE:
             arr = np.frombuffer(raw_data, dtype="<f8").astype(np.float32)
         elif data_type == TENSOR_INT64:
@@ -245,6 +249,7 @@ def _parse_attribute(buf: bytes) -> Tuple[str, object]:
     f_val = 0.0
     i_val = 0
     s_val = ""
+    t_val: Optional[np.ndarray] = None
     for fn, wt, val in _parse_proto(buf):
         if fn == 1 and wt == 2:
             name = bytes(val).decode("utf-8", errors="replace")  # type: ignore[arg-type]
@@ -254,6 +259,8 @@ def _parse_attribute(buf: bytes) -> Tuple[str, object]:
             i_val = int(val)  # type: ignore[arg-type]
         elif fn == 4 and wt == 2:
             s_val = bytes(val).decode("utf-8", errors="replace")  # type: ignore[arg-type]
+        elif fn == 5 and wt == 2:
+            _, t_val = _parse_tensor(bytes(val))  # type: ignore[arg-type]
         elif fn == 20 and wt == 0:
             attr_type = int(val)  # type: ignore[arg-type]
     if attr_type == ATTR_FLOAT:
@@ -262,7 +269,22 @@ def _parse_attribute(buf: bytes) -> Tuple[str, object]:
         return name, i_val
     if attr_type == ATTR_STRING:
         return name, s_val
+    if attr_type == ATTR_TENSOR and t_val is not None:
+        return name, t_val
+    if t_val is not None:
+        return name, t_val
     return name, i_val if i_val else f_val
+
+
+def _parse_string_entry(buf: bytes) -> Tuple[str, str]:
+    key = ""
+    val = ""
+    for fn, wt, raw in _parse_proto(buf):
+        if fn == 1 and wt == 2:
+            key = bytes(raw).decode("utf-8", errors="replace")  # type: ignore[arg-type]
+        elif fn == 2 and wt == 2:
+            val = bytes(raw).decode("utf-8", errors="replace")  # type: ignore[arg-type]
+    return key, val
 
 
 def _parse_node(buf: bytes) -> dict:
@@ -323,6 +345,7 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
     doc_string = ""
     opset_version = 13
     graph_buf = b""
+    extra_metadata: Dict[str, str] = {}
 
     for fn, wt, val in _parse_proto(raw):
         if fn == 1 and wt == 0:
@@ -343,6 +366,10 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
             for ofn, owt, oval in _parse_proto(bytes(val)):  # type: ignore[arg-type]
                 if ofn == 2 and owt == 0:
                     opset_version = int(oval)  # type: ignore[arg-type]
+        elif fn == 14 and wt == 2:
+            k, v = _parse_string_entry(bytes(val))  # type: ignore[arg-type]
+            if k:
+                extra_metadata[k] = v
 
     if not graph_buf:
         raise ValueError(f"ONNX file contains no GraphProto: {p}")
@@ -371,18 +398,71 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
 
     layers: List[DenseLayer] = []
     pending_matmul: Optional[dict] = None
+    transpose_map: Dict[str, np.ndarray] = {}
+    unsupported_ops: List[str] = []
+
+    _SKIP_OPS = {
+        "Flatten",
+        "Reshape",
+        "Squeeze",
+        "Unsqueeze",
+        "Dropout",
+        "Identity",
+        "Cast",
+        "Softmax",
+        "LogSoftmax",
+        "Shape",
+    }
+
+    def _flush_pending_matmul() -> None:
+        nonlocal pending_matmul
+        if pending_matmul is not None:
+            W = pending_matmul["W"]
+            layers.append(
+                DenseLayer(
+                    weight=W,
+                    bias=np.zeros((W.shape[1],), dtype=np.float32),
+                    activation="Linear",
+                    w_name=pending_matmul["w_name"],
+                    b_name=f"B{len(layers)}",
+                )
+            )
+            pending_matmul = None
 
     for node in nodes:
         op = node["op_type"]
+        if op == "Constant":
+            t_val = node["attrs"].get("value")
+            if isinstance(t_val, np.ndarray) and node["outputs"]:
+                initializers[node["outputs"][0]] = t_val.astype(np.float32)
+            continue
+        if op == "Transpose":
+            ins = node["inputs"]
+            if ins and ins[0] in initializers and node["outputs"]:
+                perm = node["attrs"].get("perm")
+                arr = initializers[ins[0]].astype(np.float32)
+                transpose_map[node["outputs"][0]] = np.transpose(arr) if arr.ndim == 2 else arr
+            continue
+        if op in _SKIP_OPS:
+            continue
+
         if op == "Gemm":
+            _flush_pending_matmul()
             ins = node["inputs"]
             w_name = ins[1]
             b_name = ins[2] if len(ins) > 2 else ""
-            W = initializers[w_name].astype(np.float32).copy()
+            if w_name in transpose_map:
+                W = transpose_map[w_name].astype(np.float32).copy()
+            else:
+                W = initializers[w_name].astype(np.float32).copy()
+            trans_a = int(node["attrs"].get("transA", 0))  # type: ignore[arg-type]
             trans_b = int(node["attrs"].get("transB", 0))  # type: ignore[arg-type]
             alpha = float(node["attrs"].get("alpha", 1.0))  # type: ignore[arg-type]
             beta = float(node["attrs"].get("beta", 1.0))  # type: ignore[arg-type]
-            if trans_b:
+            if trans_a and W.ndim == 2:
+                # Rare, keep standard orientation check
+                pass
+            if trans_b and W.ndim == 2:
                 W = W.T.copy()
             if alpha != 1.0:
                 W = W * alpha
@@ -394,11 +474,18 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
                 b_name = f"B{len(layers)}"
                 B = np.zeros((W.shape[1],), dtype=np.float32)
             layers.append(DenseLayer(weight=W, bias=B, activation="Linear", w_name=w_name, b_name=b_name))
-            pending_matmul = None
         elif op == "MatMul":
+            _flush_pending_matmul()
             ins = node["inputs"]
-            w_name = next((name for name in ins if name in initializers), ins[1])
-            W = initializers[w_name].astype(np.float32).copy()
+            w_name = next((name for name in ins if name in initializers or name in transpose_map), "")
+            if not w_name:
+                unsupported_ops.append("MatMul(dynamic)")
+                continue
+            W = (
+                transpose_map[w_name].astype(np.float32).copy()
+                if w_name in transpose_map
+                else initializers[w_name].astype(np.float32).copy()
+            )
             pending_matmul = {"W": W, "w_name": w_name}
         elif op == "Add" and pending_matmul is not None:
             ins = node["inputs"]
@@ -418,38 +505,37 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
                 )
             )
             pending_matmul = None
-        elif op in ("Relu", "Tanh", "Sigmoid", "LeakyRelu"):
-            if pending_matmul is not None:
-                W = pending_matmul["W"]
-                layers.append(
-                    DenseLayer(
-                        weight=W,
-                        bias=np.zeros((W.shape[1],), dtype=np.float32),
-                        activation="Linear",
-                        w_name=pending_matmul["w_name"],
-                        b_name=f"B{len(layers)}",
-                    )
-                )
-                pending_matmul = None
+        elif op == "BatchNormalization":
+            _flush_pending_matmul()
+            ins = node["inputs"]
+            if layers and len(ins) >= 5 and all(n in initializers for n in ins[1:5]):
+                scale = initializers[ins[1]].astype(np.float32).reshape(-1)
+                bn_b = initializers[ins[2]].astype(np.float32).reshape(-1)
+                mean = initializers[ins[3]].astype(np.float32).reshape(-1)
+                var = initializers[ins[4]].astype(np.float32).reshape(-1)
+                eps = float(node["attrs"].get("epsilon", 1e-5))  # type: ignore[arg-type]
+                factor = scale / np.sqrt(var + eps)
+                last = layers[-1]
+                if last.weight.shape[1] == factor.shape[0]:
+                    last.weight = (last.weight * factor.reshape(1, -1)).astype(np.float32)
+                    last.bias = ((last.bias - mean) * factor + bn_b).astype(np.float32)
+        elif op in ("Relu", "Tanh", "Sigmoid", "LeakyRelu", "Elu", "Gelu", "Selu", "Clip"):
+            _flush_pending_matmul()
             if layers:
-                layers[-1].activation = op
+                if op == "Clip":
+                    layers[-1].activation = "Relu"
+                else:
+                    layers[-1].activation = op
                 if op == "LeakyRelu":
                     layers[-1].leaky_alpha = float(node["attrs"].get("alpha", 0.01))  # type: ignore[arg-type]
+        elif op not in ("Add",):
+            unsupported_ops.append(op)
 
-    if pending_matmul is not None:
-        W = pending_matmul["W"]
-        layers.append(
-            DenseLayer(
-                weight=W,
-                bias=np.zeros((W.shape[1],), dtype=np.float32),
-                activation="Linear",
-                w_name=pending_matmul["w_name"],
-                b_name=f"B{len(layers)}",
-            )
-        )
+    _flush_pending_matmul()
 
     if not layers:
-        raise ValueError(f"No supported Dense/Gemm layers found in ONNX graph: {p}")
+        detail = f" (unsupported ops: {', '.join(sorted(set(unsupported_ops)))})" if unsupported_ops else ""
+        raise ValueError(f"No supported Dense/Gemm/MatMul MLP layers found in ONNX graph: {p.name}{detail}")
 
     return OnnxMLPModel(
         layers=layers,
@@ -464,6 +550,7 @@ def load_onnx_mlp(path: str | Path) -> OnnxMLPModel:
         model_version=model_version,
         doc_string=doc_string,
         source_path=str(p),
+        extra_metadata=extra_metadata,
     )
 
 
@@ -567,6 +654,10 @@ def save_onnx_mlp(model: OnnxMLPModel, path: str | Path) -> Path:
     )
 
     opset_payload = _field_varint(2, model.opset_version or 13)
+    meta_bytes = [
+        _field_bytes(14, _field_string(1, str(k)) + _field_string(2, str(v)))
+        for k, v in sorted(model.extra_metadata.items())
+    ]
     model_payload = b"".join(
         [
             _field_varint(1, model.ir_version or 8),
@@ -578,6 +669,7 @@ def save_onnx_mlp(model: OnnxMLPModel, path: str | Path) -> Path:
             _field_bytes(7, graph_payload),
             _field_bytes(8, opset_payload),
         ]
+        + meta_bytes
     )
 
     out_path.write_bytes(model_payload)
